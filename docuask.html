@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>DocuAsk — Ask Questions About Your Documents</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root{
+        --bg:#eef2f1;
+        --surface:#ffffff;
+        --surface-2:#e6edeb;
+        --ink:#14201d;
+        --muted:#5a6b66;
+        --line:#cfdbd7;
+        --accent:#0b6e5d;
+        --accent-strong:#084c41;
+        --accent-soft:#d9ece7;
+        --warn-bg:#fdf3d8;
+        --warn-ink:#6b5310;
+        --warn-line:#e3cf8a;
+        --err-bg:#fbe7e4;
+        --err-ink:#7c2318;
+        --code-bg:#14201d;
+        --code-ink:#d7e8e2;
+        --shadow:0 1px 2px rgba(20,32,29,.06), 0 8px 24px rgba(20,32,29,.06);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0d1513;
+          --surface:#16211e;
+          --surface-2:#1d2b27;
+          --ink:#e6efec;
+          --muted:#9db3ac;
+          --line:#2c403a;
+          --accent:#3ec9ab;
+          --accent-strong:#7fe0c9;
+          --accent-soft:#173a33;
+          --warn-bg:#3a3115;
+          --warn-ink:#f0d488;
+          --warn-line:#6b5c22;
+          --err-bg:#3d1d18;
+          --err-ink:#f3a294;
+          --code-bg:#0a100e;
+          --code-ink:#cfe6de;
+          --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ scroll-behavior:smooth; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+        line-height:1.55; font-size:16px;
+      }
+      .wrap{ max-width:1120px; margin:0 auto; padding:20px 16px 56px; }
+      h1,h2,h3{ font-family:Georgia,"Times New Roman",serif; line-height:1.15; margin:0; font-weight:700; }
+      p{ margin:0; }
+      a{ color:var(--accent); }
+      button{
+        font:inherit; font-weight:600; cursor:pointer; border-radius:10px;
+        border:1px solid var(--line); background:var(--surface); color:var(--ink);
+        padding:8px 16px; min-height:44px;
+      }
+      button:hover{ border-color:var(--accent); }
+      button:disabled{ opacity:.55; cursor:wait; }
+      button.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      @media (prefers-color-scheme: dark){ button.primary{ color:#0d1513; } }
+      button.primary:hover{ background:var(--accent-strong); }
+      button.ghost{ background:transparent; }
+      input[type="text"], input[type="password"], textarea{
+        font:inherit; width:100%; border:1px solid var(--line); border-radius:10px;
+        background:var(--surface); color:var(--ink); padding:10px 12px;
+      }
+      textarea{ resize:vertical; }
+      input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible{
+        outline:3px solid var(--accent); outline-offset:2px;
+      }
+      label{ font-weight:600; display:block; margin-bottom:6px; }
+      .small{ font-size:.875rem; color:var(--muted); }
+      .small strong{ color:var(--ink); }
+
+      /* Header */
+      .hero{ padding:28px 0 8px; }
+      .hero h1{ font-size:clamp(2.4rem,6vw,3.6rem); letter-spacing:-.01em; }
+      .hero h1 .ask{ color:var(--accent); }
+      .tagline{ font-size:clamp(1.05rem,2.5vw,1.25rem); color:var(--muted); max-width:640px; margin-top:10px; }
+      .hero-row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; align-items:center; }
+      .pill{
+        display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line);
+        background:var(--surface); border-radius:999px; padding:6px 14px; font-size:.875rem; font-weight:600;
+      }
+      .dot{ width:9px; height:9px; border-radius:50%; background:#c08a00; flex:none; }
+      .dot.on{ background:var(--accent); }
+
+      /* Layout */
+      .grid{ display:grid; grid-template-columns:1fr; gap:18px; margin-top:22px; }
+      @media (min-width:900px){ .grid{ grid-template-columns:1.15fr .85fr; align-items:start; } }
+      .card{
+        background:var(--surface); border:1px solid var(--line); border-radius:16px;
+        padding:20px; box-shadow:var(--shadow);
+      }
+      .card h2{ font-size:1.35rem; margin-bottom:6px; }
+      .card h2 .num{
+        display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px;
+        border-radius:50%; background:var(--accent-soft); color:var(--accent-strong);
+        font-family:"Avenir Next","Segoe UI",system-ui,sans-serif; font-size:.95rem; margin-right:8px; vertical-align:2px;
+      }
+      .card + .card{ margin-top:18px; }
+      .stack{ display:flex; flex-direction:column; gap:14px; }
+      .btn-row{ display:flex; flex-wrap:wrap; gap:10px; }
+      .btn-row button{ flex:1 1 auto; }
+      .file-label{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px; flex:1 1 auto;
+        border:1px dashed var(--accent); border-radius:10px; padding:8px 16px; min-height:44px;
+        font-weight:600; cursor:pointer; color:var(--accent-strong); background:var(--accent-soft); margin:0;
+      }
+      .counts{ display:flex; flex-wrap:wrap; gap:8px 20px; font-size:.875rem; color:var(--muted); }
+      .counts strong{ color:var(--ink); font-variant-numeric:tabular-nums; }
+      #docText{ min-height:300px; font-size:.95rem; }
+      .status-line{ min-height:1.4em; font-size:.9rem; }
+      .status-line.ok{ color:var(--accent-strong); font-weight:600; }
+      .status-line.err{ color:var(--err-ink); font-weight:600; }
+
+      .mode-note{
+        border:1px solid var(--warn-line); background:var(--warn-bg); color:var(--warn-ink);
+        border-radius:12px; padding:12px 14px; font-size:.9rem;
+      }
+      .mode-note.ai{ border-color:var(--line); background:var(--accent-soft); color:var(--ink); }
+      .token-row{ display:flex; gap:8px; }
+      .token-row input{ flex:1; }
+      .token-row button{ flex:none; }
+
+      .answer-box{
+        border:1px solid var(--line); border-radius:12px; padding:16px; background:var(--surface-2);
+        min-height:96px;
+      }
+      .answer-box .placeholder{ color:var(--muted); }
+      .answer-text{ font-size:1.08rem; }
+      .meta-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center; }
+      .badge{
+        display:inline-block; font-size:.78rem; font-weight:700; letter-spacing:.02em;
+        border-radius:999px; padding:3px 10px; border:1px solid var(--line); background:var(--surface);
+      }
+      .badge.ai{ background:var(--accent); border-color:var(--accent); color:#fff; }
+      @media (prefers-color-scheme: dark){ .badge.ai{ color:#0d1513; } }
+      .badge.offline{ background:var(--warn-bg); color:var(--warn-ink); border-color:var(--warn-line); }
+      .conf-bar{ height:8px; border-radius:99px; background:var(--line); overflow:hidden; flex:1; min-width:90px; }
+      .conf-fill{ height:100%; background:var(--accent); width:0%; transition:width .4s ease; }
+      @media (prefers-reduced-motion: reduce){ .conf-fill{ transition:none; } html{ scroll-behavior:auto; } }
+      .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+      .chips button{ min-height:40px; border-radius:999px; font-weight:500; font-size:.9rem; padding:6px 14px; background:var(--surface-2); }
+      details.history{ border-top:1px solid var(--line); padding-top:12px; }
+      details.history summary{ cursor:pointer; font-weight:600; padding:6px 0; }
+      .history-item{ padding:10px 0; border-bottom:1px solid var(--line); font-size:.95rem; }
+      .history-item:last-child{ border-bottom:none; }
+      .history-item .hq{ font-weight:600; }
+
+      .steps{ display:grid; gap:14px; margin-top:6px; }
+      @media (min-width:700px){ .steps{ grid-template-columns:repeat(3,1fr); } }
+      .step{ border:1px solid var(--line); border-radius:12px; padding:14px; background:var(--surface); }
+      .step h3{ font-size:1.02rem; margin-bottom:4px; font-family:"Avenir Next","Segoe UI",system-ui,sans-serif; }
+      .step p{ font-size:.92rem; color:var(--muted); }
+      section.below{ margin-top:26px; }
+      section.below > h2{ font-size:1.6rem; margin-bottom:12px; }
+      .readme{
+        background:var(--code-bg); color:var(--code-ink); border-radius:16px; padding:22px;
+        font-size:.92rem; overflow-wrap:anywhere;
+      }
+      .readme h3{ color:var(--code-ink); font-family:"Avenir Next","Segoe UI",system-ui,sans-serif; font-size:1.05rem; margin:18px 0 6px; }
+      .readme h3:first-child{ margin-top:0; }
+      .readme ul{ margin:6px 0 0; padding-left:20px; }
+      .readme li{ margin:3px 0; }
+      .readme code{ background:rgba(255,255,255,.12); padding:1px 6px; border-radius:6px; font-size:.88em; }
+      .readme a{ color:#7fe0c9; }
+      .checklist{ list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px; }
+      .checklist li{ display:flex; gap:10px; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:.95rem; }
+      .checklist .box{ flex:none; width:18px; height:18px; border:2px solid var(--muted); border-radius:5px; margin-top:2px; }
+      .checklist li.done .box{ background:var(--accent); border-color:var(--accent); }
+      .checklist li.done span:last-child{ color:var(--muted); }
+      footer{ margin-top:34px; color:var(--muted); font-size:.875rem; text-align:center; }
+      .spinner{
+        display:inline-block; width:14px; height:14px; border-radius:50%;
+        border:2px solid currentColor; border-top-color:transparent; vertical-align:-2px; margin-right:8px;
+        animation:spin .8s linear infinite;
+      }
+      @keyframes spin{ to{ transform:rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce){ .spinner{ animation:none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="hero">
+        <h1>Docu<span class="ask">Ask</span></h1>
+        <p class="tagline">Ask questions about your documents. Paste text, upload a file, or start with the sample notes — then ask anything and get an answer pulled straight from the document.</p>
+        <div class="hero-row">
+          <span class="pill"><span class="dot" id="modeDot"></span><span id="modeLabel">Offline fallback mode — no token needed</span></span>
+          <span class="pill">Built for Build Your First AI App 2026</span>
+        </div>
+      </header>
+
+      <!-- Token -->
+      <div class="card" style="margin-top:22px">
+        <h2>Hugging Face token <span class="small" style="font-family:inherit">(optional — unlocks the AI models)</span></h2>
+        <p class="small" style="margin-bottom:12px">
+          DocuAsk works with no token at all, using a built-in offline matcher. Add a free Hugging Face token to use the real AI models:
+          <strong>deepset/roberta-base-squad2</strong> for questions and <strong>facebook/bart-large-cnn</strong> for summaries.
+          Get a free token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">huggingface.co/settings/tokens</a> (sign up free → New token → Read access is enough).
+          Your token stays in this tab's memory only — it is never saved, and it is only ever sent to Hugging Face when you ask a question or summarize.
+        </p>
+        <div class="token-row">
+          <input type="password" id="hfToken" placeholder="hf_…" autocomplete="off" aria-label="Hugging Face token" />
+          <button type="button" id="toggleToken" class="ghost">Show</button>
+        </div>
+        <p class="status-line" id="tokenStatus" style="margin-top:8px"></p>
+      </div>
+
+      <div class="grid">
+        <!-- Document column -->
+        <div>
+          <div class="card">
+            <h2><span class="num">1</span>Your document</h2>
+            <p class="small" style="margin-bottom:14px">Paste text, upload a <strong>.txt</strong> or <strong>.PDF</strong> file (PDF text is extracted right here in your browser), or load the sample lecture notes.</p>
+            <div class="stack">
+              <div class="btn-row">
+                <button type="button" id="loadSample">Load sample document</button>
+                <label class="file-label" for="fileInput">Upload .txt or .pdf</label>
+                <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" hidden />
+                <button type="button" id="clearDoc" class="ghost">Clear</button>
+              </div>
+              <p class="status-line" id="fileStatus" aria-live="polite"></p>
+              <div>
+                <label for="docText">Document text</label>
+                <textarea id="docText" rows="16" placeholder="Your document text will appear here. You can also type or paste directly into this box."></textarea>
+              </div>
+              <div class="counts">
+                <span><strong id="wordCount">0</strong> words</span>
+                <span><strong id="charCount">0</strong> characters</span>
+                <span><strong id="sentCount">0</strong> sentences</span>
+                <span id="docName"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Summarize</h2>
+            <p class="small" style="margin-bottom:12px">One click for a short summary of the document above.</p>
+            <button type="button" id="summarizeBtn" class="primary" style="width:100%">Summarize this document</button>
+            <div class="answer-box" id="summaryBox" style="margin-top:14px">
+              <p class="placeholder">No summary yet. Load a document and press the button.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Q&A column -->
+        <div>
+          <div class="card">
+            <h2><span class="num">2</span>Ask a question</h2>
+            <div class="stack">
+              <div>
+                <label for="questionInput">Your question</label>
+                <input type="text" id="questionInput" placeholder="e.g. What gas do plants release during photosynthesis?" />
+              </div>
+              <div>
+                <p class="small" style="margin-bottom:6px">Try one of these with the sample document:</p>
+                <div class="chips">
+                  <button type="button" class="chip">What gas do plants release during photosynthesis?</button>
+                  <button type="button" class="chip">Where does photosynthesis take place?</button>
+                  <button type="button" class="chip">What is the light-independent stage called?</button>
+                  <button type="button" class="chip">Why is photosynthesis important for life on Earth?</button>
+                </div>
+              </div>
+              <button type="button" id="askBtn" class="primary">Ask DocuAsk</button>
+              <p class="status-line" id="askStatus" aria-live="polite"></p>
+              <div>
+                <label>Answer</label>
+                <div class="answer-box" id="answerBox" aria-live="polite">
+                  <p class="placeholder">Your answer will appear here.</p>
+                </div>
+              </div>
+              <div class="mode-note" id="modeNote">
+                <strong>Offline fallback is active.</strong> Without a token, DocuAsk finds the sentence in your document that best matches your question's keywords. Add a token above to switch to the AI model.
+              </div>
+              <details class="history" id="historyWrap" hidden>
+                <summary>Questions asked this session (<span id="historyCount">0</span>)</summary>
+                <div id="historyList"></div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <section class="below">
+        <h2>How it works</h2>
+        <div class="steps">
+          <div class="step">
+            <h3>1 · Load a document</h3>
+            <p>Paste text, upload a .txt file, or upload a PDF — pdf.js extracts the PDF's text in your browser. Nothing is uploaded to a server.</p>
+          </div>
+          <div class="step">
+            <h3>2 · Ask a question</h3>
+            <p>With a Hugging Face token, your question and the document go to the extractive Q&amp;A model deepset/roberta-base-squad2, which finds the exact span of text that answers you, with a confidence score.</p>
+          </div>
+          <div class="step">
+            <h3>3 · Or stay offline</h3>
+            <p>No token? A keyword matcher scores every sentence against your question and returns the best match — so the demo always works, even with no account and no network call to a model.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- README -->
+      <section class="below">
+        <h2>README</h2>
+        <div class="readme">
+          <h3>DocuAsk — Ask Questions About Your Documents</h3>
+          <p>DocuAsk is a beginner-friendly Document Q&amp;A web app built for the <strong>Build Your First AI App 2026</strong> hackathon. Load any document, ask questions about it in plain English, and get answers extracted from the text — plus a one-click summary.</p>
+
+          <h3>How to try it (30 seconds)</h3>
+          <ul>
+            <li>Press <strong>Load sample document</strong> — sample lecture notes on photosynthesis appear.</li>
+            <li>Ask: <code>What gas do plants release during photosynthesis?</code></li>
+            <li>You get an answer instantly from the offline fallback. Add a free Hugging Face token (top of the page) and ask again to see the AI model's answer and its confidence score.</li>
+            <li>Press <strong>Summarize this document</strong> for a short summary.</li>
+          </ul>
+
+          <h3>Features</h3>
+          <ul>
+            <li>Paste text, upload .txt, or upload a PDF with in-browser text extraction</li>
+            <li>Built-in sample document, with live word / character / sentence counts</li>
+            <li>Extractive question answering via the Hugging Face Inference API</li>
+            <li>One-click summarization</li>
+            <li>Offline keyword-matching fallback — the app works with no token and no model call</li>
+            <li>Confidence score shown whenever the AI model returns one</li>
+          </ul>
+
+          <h3>Technologies</h3>
+          <ul>
+            <li>JavaScript (the hosted app is a single self-contained web page; the same UI and logic port directly to React components)</li>
+            <li>Hugging Face Inference API — <code>deepset/roberta-base-squad2</code> for Q&amp;A, <code>facebook/bart-large-cnn</code> for summarization</li>
+            <li>pdf.js (Mozilla) for PDF text extraction in the browser</li>
+            <li>HTML &amp; CSS, light and dark mode, no build step, no backend, no API keys in the code</li>
+          </ul>
+
+          <h3>Setup</h3>
+          <ul>
+            <li>No setup needed to try it — just open the page.</li>
+            <li>Optional: create a free account at huggingface.co, create a Read token at <code>huggingface.co/settings/tokens</code>, and paste it into the token box. The token is kept in page memory only and sent only to Hugging Face.</li>
+            <li>Long documents: the Q&amp;A model reads a limited window, so DocuAsk sends the first ~3,500 characters for questions and ~6,000 for summaries. For best results, load the section you want to ask about.</li>
+          </ul>
+
+          <h3>What I built &amp; learned</h3>
+          <p>Built by Emmanuel Tobalase as a first AI app: calling a hosted inference API from the browser, handling a cold-starting model gracefully, extracting PDF text client-side, and designing an offline fallback so the app never dead-ends. AI-assisted tools were used during development, as the hackathon encourages.</p>
+        </div>
+        <div class="btn-row" style="margin-top:14px">
+          <button type="button" id="downloadReadme">Download README.md</button>
+        </div>
+      </section>
+
+      <!-- Devpost checklist -->
+      <section class="below">
+        <h2>Devpost submission checklist</h2>
+        <p class="small">Deadline: <strong>Tuesday 9 December 2026, 11:00pm WAT</strong>. Where this app stands:</p>
+        <ul class="checklist">
+          <li class="done"><span class="box"></span><span><strong>Working prototype</strong> — this page. It runs end-to-end in the browser.</span></li>
+          <li class="done"><span class="box"></span><span><strong>AI implementation</strong> — Hugging Face Inference API: roberta-base-squad2 (Q&amp;A) and bart-large-cnn (summarization), with an offline fallback.</span></li>
+          <li class="done"><span class="box"></span><span><strong>README</strong> — included above, and downloadable as README.md.</span></li>
+          <li><span class="box"></span><span><strong>Source code link</strong> — still to do: push this project to a GitHub repo and paste the link into Devpost.</span></li>
+          <li><span class="box"></span><span><strong>Demo</strong> — still to do: record a short screen video (load sample → ask a question → summarize) or take screenshots.</span></li>
+          <li><span class="box"></span><span><strong>Project description</strong> — still to do on Devpost: what DocuAsk does, the problem it solves (long notes and documents are slow to search by hand), and who it helps (students and readers).</span></li>
+        </ul>
+      </section>
+
+      <footer>DocuAsk · Built by Emmanuel Tobalase for Build Your First AI App 2026 · Free tools only: Hugging Face Inference API + pdf.js</footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var SAMPLE_DOC = [
+          "Photosynthesis is the process by which green plants, algae, and some bacteria convert light energy into chemical energy stored in glucose. It is one of the most important biological processes on Earth, because nearly all life depends, directly or indirectly, on the food and oxygen it produces.",
+          "Photosynthesis takes place mainly in the leaves of plants, inside tiny structures called chloroplasts. Chloroplasts contain a green pigment called chlorophyll, which absorbs sunlight, mostly in the blue and red parts of the spectrum. This is why most leaves appear green: the green light is reflected rather than absorbed.",
+          "The process has two main stages. The first stage is the light-dependent reactions, which happen in the thylakoid membranes of the chloroplasts. During these reactions, light energy splits water molecules in a step known as photolysis, releasing oxygen gas as a by-product. The energy captured is stored temporarily in two carrier molecules, ATP and NADPH.",
+          "The second stage is the light-independent reactions, commonly called the Calvin cycle. The Calvin cycle takes place in the stroma of the chloroplast. It does not need light directly. Instead, it uses the ATP and NADPH from the first stage to convert carbon dioxide from the air into glucose, a sugar the plant can use for energy or store as starch. The overall equation for photosynthesis is: six molecules of carbon dioxide plus six molecules of water, using light energy, produce one molecule of glucose and six molecules of oxygen.",
+          "Several factors affect the rate of photosynthesis. Light intensity is one: as light gets brighter, the rate increases until it reaches a plateau. Carbon dioxide concentration also matters, because carbon dioxide is a raw material for the Calvin cycle. Temperature has an effect too. The rate rises with temperature up to an optimum of about 25 to 35 degrees Celsius, then falls as enzymes begin to denature. A shortage of water can also slow photosynthesis, because plants close their stomata to save water, which reduces the carbon dioxide entering the leaf.",
+          "Photosynthesis is important for life on Earth for three main reasons. First, it produces the oxygen that most living organisms need for respiration; the oxygen released by plants and algae maintains the atmosphere. Second, it is the entry point for energy into almost every food chain, since animals either eat plants or eat other animals that ate plants. Third, by absorbing carbon dioxide, photosynthesis helps regulate the Earth's climate and slows the build-up of greenhouse gases.",
+          "Scientists study photosynthesis to improve crop yields and to develop artificial photosynthesis, technology that copies the process to produce clean fuels from sunlight, water, and carbon dioxide. Understanding this single process connects biology, chemistry, and environmental science, which is why it remains a foundation topic in every introductory science course."
+        ].join("\n\n");
+
+        var STOPWORDS = {};
+        ("a an the is are was were what where when who why how which does do did can could should would " +
+         "in on of to for and or it its this that these those be been being has have had from by at as with " +
+         "about into during than then so such if but not no yes i you he she they we my your his her their our me him them us").split(" ").forEach(function (w) { STOPWORDS[w] = true; });
+
+        var docText = document.getElementById("docText");
+        var wordCount = document.getElementById("wordCount");
+        var charCount = document.getElementById("charCount");
+        var sentCount = document.getElementById("sentCount");
+        var docName = document.getElementById("docName");
+        var fileInput = document.getElementById("fileInput");
+        var fileStatus = document.getElementById("fileStatus");
+        var tokenInput = document.getElementById("hfToken");
+        var tokenStatus = document.getElementById("tokenStatus");
+        var modeDot = document.getElementById("modeDot");
+        var modeLabel = document.getElementById("modeLabel");
+        var modeNote = document.getElementById("modeNote");
+        var questionInput = document.getElementById("questionInput");
+        var askBtn = document.getElementById("askBtn");
+        var askStatus = document.getElementById("askStatus");
+        var answerBox = document.getElementById("answerBox");
+        var summarizeBtn = document.getElementById("summarizeBtn");
+        var summaryBox = document.getElementById("summaryBox");
+        var historyWrap = document.getElementById("historyWrap");
+        var historyList = document.getElementById("historyList");
+        var historyCount = document.getElementById("historyCount");
+        var askedCount = 0;
+
+        function splitSentences(text) {
+          var cleaned = String(text || "").replace(/\s+/g, " ").trim();
+          if (!cleaned) return [];
+          var parts = cleaned.match(/[^.!?]+[.!?]+["')\]]*|\S[^.!?]*$/g);
+          if (!parts) return [cleaned];
+          return parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+        }
+
+        function keywords(text) {
+          return String(text || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/)
+            .filter(function (w) { return w.length > 2 && !STOPWORDS[w]; });
+        }
+
+        function updateCounts() {
+          var text = docText.value;
+          var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+          wordCount.textContent = words.toLocaleString();
+          charCount.textContent = text.length.toLocaleString();
+          sentCount.textContent = splitSentences(text).length.toLocaleString();
+        }
+        docText.addEventListener("input", updateCounts);
+
+        function setFileStatus(msg, kind) {
+          fileStatus.textContent = msg || "";
+          fileStatus.className = "status-line" + (kind ? " " + kind : "");
+        }
+
+        function setDoc(text, name) {
+          docText.value = text;
+          docName.textContent = name ? "· " + name : "";
+          updateCounts();
+        }
+
+        document.getElementById("loadSample").addEventListener("click", function () {
+          setDoc(SAMPLE_DOC, "Sample lecture notes — Photosynthesis");
+          setFileStatus("Sample document loaded. Now ask a question on the right.", "ok");
+        });
+
+        document.getElementById("clearDoc").addEventListener("click", function () {
+          setDoc("", "");
+          setFileStatus("");
+        });
+
+        fileInput.addEventListener("change", function () {
+          var file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          var name = file.name || "file";
+          if (/\.pdf$/i.test(name) || file.type === "application/pdf") {
+            readPdf(file, name);
+          } else {
+            var reader = new FileReader();
+            reader.onload = function () {
+              setDoc(String(reader.result || ""), name);
+              setFileStatus("Loaded " + name + ".", "ok");
+            };
+            reader.onerror = function () { setFileStatus("Could not read that file. Try a .txt or .pdf file.", "err"); };
+            reader.readAsText(file);
+          }
+          fileInput.value = "";
+        });
+
+        function readPdf(file, name) {
+          if (typeof pdfjsLib === "undefined") {
+            setFileStatus("The PDF reader could not load (network needed once for the pdf.js library). Try pasting the text instead.", "err");
+            return;
+          }
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          setFileStatus("Extracting text from " + name + "…");
+          file.arrayBuffer().then(function (buf) {
+            return pdfjsLib.getDocument({ data: buf }).promise;
+          }).then(function (pdf) {
+            var pages = [];
+            var chain = Promise.resolve();
+            var total = pdf.numPages;
+            for (var p = 1; p <= total; p++) {
+              (function (pageNum) {
+                chain = chain.then(function () {
+                  return pdf.getPage(pageNum).then(function (page) {
+                    return page.getTextContent();
+                  }).then(function (tc) {
+                    var line = tc.items.map(function (it) { return it.str; }).join(" ");
+                    pages.push(line);
+                  });
+                });
+              })(p);
+            }
+            return chain.then(function () { return { text: pages.join("\n\n"), total: total }; });
+          }).then(function (res) {
+            if (!res.text.trim()) {
+              setFileStatus("No selectable text found in that PDF — it may be scanned images. Try pasting the text instead.", "err");
+              return;
+            }
+            setDoc(res.text, name + " (" + res.total + (res.total === 1 ? " page" : " pages") + ")");
+            setFileStatus("Extracted text from " + name + ".", "ok");
+          }).catch(function () {
+            setFileStatus("Could not extract text from that PDF. Try another file, or paste the text.", "err");
+          });
+        }
+
+        /* ---------- Token / mode ---------- */
+        function getToken() { return tokenInput.value.trim(); }
+        function refreshMode() {
+          var has = getToken().length > 10;
+          modeDot.className = "dot" + (has ? " on" : "");
+          modeLabel.textContent = has ? "AI mode — Hugging Face models active" : "Offline fallback mode — no token needed";
+          tokenStatus.textContent = has ? "Token entered — AI mode is on. It stays in this tab only." : "";
+          tokenStatus.className = "status-line" + (has ? " ok" : "");
+          if (has) {
+            modeNote.className = "mode-note ai";
+            modeNote.innerHTML = "<strong>AI mode is on.</strong> Questions go to deepset/roberta-base-squad2 and summaries to facebook/bart-large-cnn via the Hugging Face Inference API. If a model is still warming up, DocuAsk will tell you and the offline fallback remains available.";
+          } else {
+            modeNote.className = "mode-note";
+            modeNote.innerHTML = "<strong>Offline fallback is active.</strong> Without a token, DocuAsk finds the sentence in your document that best matches your question's keywords. Add a token above to switch to the AI model.";
+          }
+        }
+        tokenInput.addEventListener("input", refreshMode);
+        document.getElementById("toggleToken").addEventListener("click", function () {
+          var show = tokenInput.type === "password";
+          tokenInput.type = show ? "text" : "password";
+          this.textContent = show ? "Hide" : "Show";
+        });
+
+        /* ---------- Offline fallback ---------- */
+        function stem(w) {
+          var s = w;
+          if (s.length > 5) s = s.replace(/(ingly|edly|ing|ed)$/, "");
+          else if (s.length > 4) s = s.replace(/(ed|es)$/, "");
+          else if (s.length > 3) s = s.replace(/s$/, "");
+          if (s.length > 4) s = s.replace(/e$/, "");
+          return s;
+        }
+
+        function offlineAnswer(question, text) {
+          var sentences = splitSentences(text);
+          if (!sentences.length) return null;
+          var qWords = keywords(question);
+          if (!qWords.length) return null;
+          var qStems = {};
+          qWords.forEach(function (w) { qStems[stem(w)] = true; });
+          // Stem set per sentence, plus document frequency per stem:
+          // rare keywords (e.g. "gas", "release") say more than common ones (e.g. "photosynthesis").
+          var stemSets = sentences.map(function (s) {
+            var set = {};
+            s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).forEach(function (w) {
+              if (w) set[stem(w)] = true;
+            });
+            return set;
+          });
+          var df = {};
+          stemSets.forEach(function (set) {
+            Object.keys(set).forEach(function (st) { if (qStems[st]) df[st] = (df[st] || 0) + 1; });
+          });
+          var scored = sentences.map(function (s, i) {
+            var score = 0, matched = 0;
+            Object.keys(qStems).forEach(function (st) {
+              if (stemSets[i][st]) { score += 1 / (df[st] || 1); matched += 1; }
+            });
+            return { s: s, i: i, score: score, matched: matched };
+          });
+          scored.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+          if (scored[0].score <= 0) return null;
+          var picks = [scored[0]];
+          if (scored.length > 1 && scored[1].score >= scored[0].score * 0.85) picks.push(scored[1]);
+          var chosen = picks.slice().sort(function (a, b) { return a.i - b.i; }).map(function (x) { return x.s; });
+          return { text: chosen.join(" "), matched: scored[0].matched, total: Object.keys(qStems).length };
+        }
+
+        function offlineSummary(text) {
+          var sentences = splitSentences(text);
+          if (!sentences.length) return null;
+          if (sentences.length <= 3) return sentences.join(" ");
+          var freq = {};
+          keywords(text).forEach(function (w) { freq[w] = (freq[w] || 0) + 1; });
+          var scored = sentences.map(function (s, i) {
+            var ws = keywords(s);
+            var score = 0;
+            ws.forEach(function (w) { score += freq[w] || 0; });
+            score = ws.length ? score / Math.sqrt(ws.length) : 0;
+            if (i === 0) score *= 1.25; // lead sentence usually frames the topic
+            return { s: s, i: i, score: score };
+          });
+          var pick = scored.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3)
+            .sort(function (a, b) { return a.i - b.i; });
+          return pick.map(function (x) { return x.s; }).join(" ");
+        }
+
+        /* ---------- Hugging Face API ---------- */
+        function hfPost(model, payload) {
+          return fetch("https://router.huggingface.co/hf-inference/models/" + model, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + getToken(),
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          }).then(function (res) {
+            return res.text().then(function (body) {
+              var data = null;
+              try { data = JSON.parse(body); } catch (e) { /* leave null */ }
+              if (!res.ok) {
+                var msg = (data && data.error) ? data.error : ("Request failed (" + res.status + ")");
+                var err = new Error(msg);
+                err.status = res.status;
+                err.estimated = data && data.estimated_time;
+                throw err;
+              }
+              return data;
+            });
+          });
+        }
+
+        function friendlyError(err) {
+          var m = (err && err.message) ? err.message : "Something went wrong.";
+          if (err && err.status === 503) {
+            var wait = err.estimated ? " (estimated wait ~" + Math.ceil(err.estimated) + "s)" : "";
+            return "The AI model is still loading on Hugging Face" + wait + ". Wait a few seconds and try again — or read the offline answer below.";
+          }
+          if (err && (err.status === 401 || err.status === 403)) {
+            return "Hugging Face rejected that token. Check it is a valid Read token — or read the offline answer below.";
+          }
+          if (/loading/i.test(m)) return "The AI model is still loading. Wait a few seconds and try again — or read the offline answer below.";
+          return "The AI request failed: " + m + " — showing the offline answer instead.";
+        }
+
+        /* ---------- Rendering ---------- */
+        function renderAnswer(box, opts) {
+          box.innerHTML = "";
+          var p = document.createElement("p");
+          p.className = "answer-text";
+          p.textContent = opts.text;
+          box.appendChild(p);
+          var row = document.createElement("div");
+          row.className = "meta-row";
+          var badge = document.createElement("span");
+          badge.className = "badge " + (opts.ai ? "ai" : "offline");
+          badge.textContent = opts.ai ? "AI model · roberta-base-squad2" : "Offline fallback";
+          row.appendChild(badge);
+          if (typeof opts.confidence === "number") {
+            var label = document.createElement("span");
+            label.className = "small";
+            label.innerHTML = "<strong>Confidence:</strong> " + Math.round(opts.confidence * 100) + "%";
+            var bar = document.createElement("div");
+            bar.className = "conf-bar";
+            var fill = document.createElement("div");
+            fill.className = "conf-fill";
+            bar.appendChild(fill);
+            row.appendChild(label);
+            row.appendChild(bar);
+            requestAnimationFrame(function () { fill.style.width = Math.round(opts.confidence * 100) + "%"; });
+          }
+          if (opts.note) {
+            var n = document.createElement("span");
+            n.className = "small";
+            n.textContent = opts.note;
+            row.appendChild(n);
+          }
+          box.appendChild(row);
+        }
+
+        function addHistory(q, a, ai) {
+          askedCount += 1;
+          historyCount.textContent = askedCount;
+          historyWrap.hidden = false;
+          var item = document.createElement("div");
+          item.className = "history-item";
+          var hq = document.createElement("p");
+          hq.className = "hq";
+          hq.textContent = "Q: " + q;
+          var ha = document.createElement("p");
+          ha.textContent = "A: " + a + (ai ? "  (AI model)" : "  (offline fallback)");
+          item.appendChild(hq);
+          item.appendChild(ha);
+          historyList.insertBefore(item, historyList.firstChild);
+        }
+
+        /* ---------- Ask ---------- */
+        function setBusy(btn, busy, busyText, normalText) {
+          btn.disabled = busy;
+          btn.innerHTML = busy ? '<span class="spinner"></span>' + busyText : normalText;
+        }
+
+        askBtn.addEventListener("click", function () {
+          var text = docText.value.trim();
+          var q = questionInput.value.trim();
+          askStatus.textContent = "";
+          askStatus.className = "status-line";
+          if (!text) {
+            askStatus.textContent = "Load or paste a document first — try the sample document.";
+            askStatus.className = "status-line err";
+            return;
+          }
+          if (!q) {
+            askStatus.textContent = "Type a question about the document first.";
+            askStatus.className = "status-line err";
+            return;
+          }
+          var fallback = offlineAnswer(q, text);
+          if (!getToken()) {
+            if (fallback) {
+              renderAnswer(answerBox, {
+                text: fallback.text, ai: false,
+                note: "Matched " + fallback.matched + " of " + fallback.total + " keywords from your question."
+              });
+              addHistory(q, fallback.text, false);
+            } else {
+              answerBox.innerHTML = "";
+              var p = document.createElement("p");
+              p.className = "answer-text";
+              p.textContent = "I couldn't find a sentence in this document that matches your question's keywords. Try rephrasing with words that appear in the document — or add a Hugging Face token to use the AI model, which understands meaning, not just keywords.";
+              answerBox.appendChild(p);
+            }
+            return;
+          }
+          setBusy(askBtn, true, "Asking the AI model…", "Ask DocuAsk");
+          hfPost("deepset/roberta-base-squad2", {
+            inputs: { question: q, context: text.slice(0, 3500) }
+          }).then(function (data) {
+            if (data && typeof data.answer === "string" && data.answer.trim()) {
+              renderAnswer(answerBox, {
+                text: data.answer, ai: true,
+                confidence: typeof data.score === "number" ? data.score : undefined,
+                note: text.length > 3500 ? "Model read the first 3,500 characters of the document." : undefined
+              });
+              addHistory(q, data.answer, true);
+            } else {
+              throw new Error("The model returned no answer.");
+            }
+          }).catch(function (err) {
+            askStatus.textContent = friendlyError(err);
+            askStatus.className = "status-line err";
+            if (fallback) {
+              renderAnswer(answerBox, { text: fallback.text, ai: false, note: "Offline answer shown because the AI request did not complete." });
+              addHistory(q, fallback.text, false);
+            }
+          }).then(function () {
+            setBusy(askBtn, false, "", "Ask DocuAsk");
+          });
+        });
+
+        questionInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); askBtn.click(); }
+        });
+
+        var chips = document.querySelectorAll(".chip");
+        for (var c = 0; c < chips.length; c++) {
+          chips[c].addEventListener("click", function () {
+            questionInput.value = this.textContent;
+            if (!docText.value.trim()) document.getElementById("loadSample").click();
+            questionInput.focus();
+          });
+        }
+
+        /* ---------- Summarize ---------- */
+        summarizeBtn.addEventListener("click", function () {
+          var text = docText.value.trim();
+          if (!text) {
+            summaryBox.innerHTML = '<p class="placeholder">Load or paste a document first — try the sample document.</p>';
+            return;
+          }
+          if (!getToken()) {
+            var s = offlineSummary(text);
+            if (s) renderAnswer(summaryBox, { text: s, ai: false, note: "Key sentences picked from the document itself." });
+            return;
+          }
+          setBusy(summarizeBtn, true, "Summarizing with the AI model…", "Summarize this document");
+          hfPost("facebook/bart-large-cnn", {
+            inputs: text.slice(0, 6000),
+            parameters: { min_length: 40, max_length: 140 }
+          }).then(function (data) {
+            var out = Array.isArray(data) ? data[0] : data;
+            if (out && out.summary_text) {
+              renderAnswer(summaryBox, {
+                text: out.summary_text, ai: true,
+                note: text.length > 6000 ? "Model read the first 6,000 characters of the document." : undefined
+              });
+              summaryBox.querySelector(".badge").textContent = "AI model · bart-large-cnn";
+            } else {
+              throw new Error("The model returned no summary.");
+            }
+          }).catch(function (err) {
+            var s2 = offlineSummary(text);
+            if (s2) {
+              renderAnswer(summaryBox, { text: s2, ai: false, note: friendlyError(err) });
+            }
+          }).then(function () {
+            setBusy(summarizeBtn, false, "", "Summarize this document");
+          });
+        });
+
+        /* ---------- Download README ---------- */
+        document.getElementById("downloadReadme").addEventListener("click", function () {
+          var md = [
+            "# DocuAsk — Ask Questions About Your Documents",
+            "",
+            "DocuAsk is a beginner-friendly Document Q&A web app built for the Build Your First AI App 2026 hackathon. Load any document, ask questions about it in plain English, and get answers extracted from the text — plus a one-click summary.",
+            "",
+            "## How to try it (30 seconds)",
+            "1. Open the app and press **Load sample document** — sample lecture notes on photosynthesis appear.",
+            "2. Ask: *What gas do plants release during photosynthesis?*",
+            "3. You get an answer instantly from the offline fallback. Add a free Hugging Face token and ask again to see the AI model's answer and its confidence score.",
+            "4. Press **Summarize this document** for a short summary.",
+            "",
+            "## Features",
+            "- Paste text, upload .txt, or upload a PDF with in-browser text extraction",
+            "- Built-in sample document, with live word / character / sentence counts",
+            "- Extractive question answering via the Hugging Face Inference API",
+            "- One-click summarization",
+            "- Offline keyword-matching fallback — works with no token and no model call",
+            "- Confidence score shown whenever the AI model returns one",
+            "",
+            "## Technologies",
+            "- JavaScript (single self-contained web page; the same UI and logic port directly to React components)",
+            "- Hugging Face Inference API — deepset/roberta-base-squad2 for Q&A, facebook/bart-large-cnn for summarization",
+            "- pdf.js (Mozilla) for PDF text extraction in the browser",
+            "- HTML & CSS, light and dark mode, no build step, no backend, no API keys in the code",
+            "",
+            "## Setup",
+            "- No setup needed to try it — just open the page.",
+            "- Optional: create a free account at huggingface.co, create a Read token at https://huggingface.co/settings/tokens, and paste it into the token box in the app. The token is kept in page memory only and sent only to Hugging Face.",
+            "- Long documents: the Q&A model reads a limited window, so DocuAsk sends the first ~3,500 characters for questions and ~6,000 for summaries.",
+            "",
+            "## What I built & learned",
+            "Built by Emmanuel Tobalase as a first AI app: calling a hosted inference API from the browser, handling a cold-starting model gracefully, extracting PDF text client-side, and designing an offline fallback so the app never dead-ends. AI-assisted tools were used during development.",
+            ""
+          ].join("\n");
+          var blob = new Blob([md], { type: "text/markdown" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "README.md";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        });
+
+        updateCounts();
+        refreshMode();
+      })();
+    </script>
+  </body>
+</html>
